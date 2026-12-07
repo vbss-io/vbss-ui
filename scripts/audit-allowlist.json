@@ -1,1 +1,164 @@
-[]
+[
+  {
+    "ghsa": "GHSA-ghv9-86vm-4v8m",
+    "module": "cross-spawn",
+    "reason": "fix 7.1.0 published 2026-11-28 is younger than the 14 day rule until 2026-12-12; bump scheduled before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-m6qr-m48x-3xhh",
+    "module": "cross-spawn",
+    "reason": "fix 7.1.0 published 2026-11-28 is younger than the 14 day rule until 2026-12-12; bump scheduled before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-w3gc-668g-rf8f",
+    "module": "cross-spawn",
+    "reason": "fix 7.1.1 published 2026-11-28 is younger than the 14 day rule until 2026-12-12; bump scheduled before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-3924-r96c-gp9w",
+    "module": "minimatch",
+    "reason": "11.0.9 removes the high GHSA-cf2h-pxjq-68xw; fix 11.0.10 published 2026-11-30 is younger than the 14 day rule until 2026-12-14; bump scheduled before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-25mm-r35j-6hgm",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-mhqm-9wj8-w7r4",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-jmj2-9c5q-vw73",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-hqgx-p3r3-2cfg",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-gvrf-jx37-rjv5",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-6wwr-g865-f46r",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-4pf9-5fpx-xmr6",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-3wwj-8j6r-q339",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-98v3-7xjr-fg83",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-wpwg-r92p-fjjh",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-rgjp-p5j7-w36x",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-qv2w-fc3h-pm27",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-p96f-8xj2-g85p",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-mpg7-vg3p-wc3m",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-ffhw-4r4q-5cwv",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-7c32-79xj-j3jp",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-72fp-85cc-g945",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-ph3c-p786-j4rp",
+    "module": "tar",
+    "reason": "fix 7.5.24 published 2026-11-26 is younger than the 14 day rule until 2026-12-10; build tooling only (lerna/node-gyp/capacitor cli); bump scheduled before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-xm6h-2993-3ch9",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-9hmx-4f52-v64x",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-9239-v992-p74f",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-5qxq-cgm8-6j7r",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  },
+  {
+    "ghsa": "GHSA-343g-5v7x-x325",
+    "module": "tar",
+    "reason": "fix only in tar 8.0.0 (major, outside the lerna/capacitor range) published 2026-11-28, younger than the 14 day rule until 2026-12-12; build tooling only; revisit before until",
+    "until": "2026-12-21"
+  }
+]
