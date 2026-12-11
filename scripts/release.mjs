@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -24,7 +24,7 @@ for (let index = 0; index < rawArgs.length; index += 1) {
 const bump = args.find((arg) => BUMPS.includes(arg))
 const dryRun = args.includes('--dry-run') || process.env.npm_config_dry_run === 'true'
 const confirmedPublish = args.includes('--yes-publish')
-const VERSION_FILES = new Set(['package.json', 'package-lock.json', 'CHANGELOG.md'])
+const VERSION_FILES = new Set(['package.json', 'pnpm-lock.yaml', 'CHANGELOG.md'])
 const RELEASE_IDENTITY = ['-c', 'user.name=Vitor Bastos', '-c', 'user.email=vbss-services@outlook.com']
 const INTERNAL_RANGE = '*'
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']
@@ -41,7 +41,7 @@ const usesPlan = planFile !== undefined
 if (unknownArgs.length > 0 || bumpCount > 1 || usesPlan === (bumpCount === 1) || planFile === '') refuseUsage(USAGE)
 if (!dryRun && !confirmedPublish) {
   refuseUsage(
-    'release not started: a real release needs the explicit --yes-publish argument (npm run release -- <patch|minor|major | --plan release-plan.json> --yes-publish); to rehearse use npm run release:dry -- <patch|minor|major | --plan release-plan.json>'
+    'release not started: a real release needs the explicit --yes-publish argument (pnpm run release <patch|minor|major | --plan release-plan.json> --yes-publish); to rehearse use pnpm run release:dry <patch|minor|major | --plan release-plan.json>'
   )
 }
 
@@ -223,22 +223,17 @@ const writeJsonFile = (file, { json, indent, eol, finalEol }) => {
 }
 
 const applyReleases = (releases) => {
-  const lockFile = join(repoRoot, 'package-lock.json')
-  const lock = readJsonFile(lockFile)
-  const files = [lockFile]
+  const files = []
   for (const release of releases) {
     const manifestFile = join(release.location, 'package.json')
     const manifest = readJsonFile(manifestFile)
-    const lockEntry = lock.json.packages?.[relative(repoRoot, release.location).split(sep).join('/')]
-    if (manifest.json.version !== release.from || lockEntry?.name !== release.name || lockEntry.version !== release.from) {
-      refuse(`${release.name} is at ${manifest.json.version} in package.json and ${lockEntry?.version} in package-lock.json, expected ${release.from} in both`)
+    if (manifest.json.version !== release.from) {
+      refuse(`${release.name} is at ${manifest.json.version} in package.json, expected ${release.from}`)
     }
     manifest.json.version = release.to
-    lockEntry.version = release.to
     writeJsonFile(manifestFile, manifest)
     files.push(manifestFile)
   }
-  writeJsonFile(lockFile, lock)
   return files.map((file) => relative(repoRoot, file))
 }
 
@@ -293,7 +288,7 @@ if (plan) {
   console.log(`release plan (${bump}): ${ordered.map((pkg) => `${pkg.name}@${pkg.version}`).join(', ')}`)
 }
 
-run('npm run verify')
+run('pnpm run verify')
 
 requireCleanTree('after verify')
 if (git('rev-parse', 'HEAD') !== startHead) refuse('HEAD moved during verify')

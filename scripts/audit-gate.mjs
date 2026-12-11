@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -33,10 +33,11 @@ const readAllowlist = (today) => {
 }
 
 const readAdvisories = () => {
-  const audit = spawnSync('npm audit --json', {
+  if (!existsSync(join(repoRoot, 'pnpm-lock.yaml'))) throw new Error(`pnpm-lock.yaml not found in ${repoRoot}`)
+  const audit = spawnSync('corepack', ['pnpm', 'audit', '--prod', '--json'], {
     cwd: repoRoot,
     encoding: 'utf8',
-    shell: true,
+    shell: process.platform === 'win32',
     maxBuffer: 64 * 1024 * 1024
   })
   if (audit.error) throw audit.error
@@ -44,25 +45,25 @@ const readAdvisories = () => {
   try {
     report = JSON.parse(audit.stdout)
   } catch {
-    throw new Error(`npm audit produced no JSON (exit ${audit.status}): ${audit.stderr}`)
+    throw new Error(`pnpm audit produced no JSON report (exit ${audit.status}): ${audit.stderr}`)
   }
-  if (report.error) throw new Error(`npm audit failed: ${JSON.stringify(report.error)}`)
-  if (!(report.metadata?.dependencies?.total > 0)) throw new Error('npm audit inspected no dependencies')
+  if (!report.advisories || !(report.metadata?.totalDependencies > 0)) {
+    throw new Error(`pnpm audit inspected no dependencies (exit ${audit.status}): ${audit.stdout.slice(0, 500)}`)
+  }
   const advisories = new Map()
-  for (const [name, vulnerability] of Object.entries(report.vulnerabilities ?? {})) {
-    for (const via of vulnerability.via) {
-      if (typeof via !== 'object') continue
-      const key = via.url.split('/').pop()
-      const current = advisories.get(key) ?? {
-        ghsa: key,
-        module: via.name,
-        severity: via.severity,
-        title: via.title,
-        paths: new Set()
-      }
-      for (const node of vulnerability.nodes ?? [name]) current.paths.add(node)
-      advisories.set(key, current)
+  for (const advisory of Object.values(report.advisories)) {
+    const key = advisory.github_advisory_id
+    const current = advisories.get(key) ?? {
+      ghsa: key,
+      module: advisory.module_name,
+      severity: advisory.severity,
+      title: advisory.title,
+      paths: new Set()
     }
+    for (const finding of advisory.findings ?? []) {
+      for (const path of finding.paths ?? []) current.paths.add(path)
+    }
+    advisories.set(key, current)
   }
   return [...advisories.values()]
 }
