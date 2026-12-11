@@ -76,10 +76,13 @@ let tagsBefore = []
 
 const listTags = () => git('tag', '--list').split('\n').filter(Boolean)
 
-const changedVersionFiles = () =>
-  git('diff', 'HEAD', '--name-only')
+const changedVersionFiles = () => {
+  const diffed = git('diff', 'HEAD', '--name-only').split('\n')
+  const listed = git('status', '--porcelain', '--untracked-files=no')
     .split('\n')
-    .filter((file) => file && VERSION_FILES.has(basename(file)))
+    .map((line) => line.replace(/^\s*\S+\s+/, ''))
+  return [...new Set([...diffed, ...listed])].filter((file) => file && VERSION_FILES.has(basename(file)))
+}
 
 const restoreVersionFiles = () => {
   const files = changedVersionFiles()
