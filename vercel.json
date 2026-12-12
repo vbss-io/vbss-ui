@@ -1,5 +1,6 @@
 {
   "cleanUrls": true,
+  "installCommand": "npx --yes pnpm@10.34.9 install --frozen-lockfile",
   "rewrites": [
     {
       "source": "/(.*)",

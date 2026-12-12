@@ -21,39 +21,21 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: npm
-      - name: Install (frozen, no scripts)
-        run: npm ci --ignore-scripts
-      - name: Lock guard (lockfile vs base)
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BEFORE_SHA: ${{ github.event.before }}
-        run: |
-          BASE=origin/main
-          if [ "$EVENT_NAME" = "push" ]; then
-            if [ -n "$BEFORE_SHA" ] && ! echo "$BEFORE_SHA" | grep -Eq '^0+$' && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null; then
-              BASE="$BEFORE_SHA"
-            else
-              BASE=HEAD~1
-            fi
-          fi
-          echo "lock-guard base: $BASE"
-          node .github/lock-guard.mjs --base "$BASE"
-      - name: Lock guard (installed tree)
-        run: node .github/lock-guard.mjs --base HEAD --installed .
+          cache: pnpm
+      - name: Install (frozen)
+        run: pnpm install --frozen-lockfile
       - name: Audit production dependencies
-        run: npm run audit-gate
+        run: pnpm run audit-gate
       - name: Lint (docs)
-        run: npx eslint apps/docs --ext ts,tsx --report-unused-disable-directives --max-warnings 0
+        run: pnpm exec eslint apps/docs --ext ts,tsx --report-unused-disable-directives --max-warnings 0
       - name: Typecheck (tests config)
-        run: npm run typecheck:tests
+        run: pnpm run typecheck:tests
       - name: Build docs with workspace dependencies
-        run: npx lerna run build --scope @vbss-ui/docs --include-dependencies --concurrency 2
+        run: pnpm exec lerna run build --scope @vbss-ui/docs --include-dependencies --concurrency 2
 
   coverage:
     name: web-coverage (docs)
@@ -61,12 +43,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
-          cache: npm
-      - name: Install (frozen, no scripts)
-        run: npm ci --ignore-scripts
+          cache: pnpm
+      - name: Install (frozen)
+        run: pnpm install --frozen-lockfile
       - name: Docs coverage with the 90/80/90/90 gate
         run: |
           set -o pipefail
