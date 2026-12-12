@@ -145,7 +145,7 @@ pnpm run storybook
 Releases are published manually (there is no CI) and only through the release script. Packages have no `version:*` scripts and must never be versioned or published one by one with `npm version`, `npm publish` or `pnpm publish`, since that skips the gate:
 
 ```bash
-pnpm run release:dry patch              # rehearsal: gates, version, publish --dry-run, repository restored
+pnpm run release:dry patch              # rehearsal: gates, version, pack check, pnpm publish --dry-run, repository restored
 pnpm run release patch --yes-publish    # real release (or minor / major)
 ```
 
@@ -156,7 +156,7 @@ pnpm run release:dry --plan release-plan.json
 pnpm run release --plan release-plan.json --yes-publish
 ```
 
-The plan must list exactly the packages `lerna changed` reports (none missing, none unchanged, none unknown, never the private `apps/docs`) and only the three bump values; otherwise the script exits 2 before doing anything. The script prints `name: current -> next` for every package, computes the versions by plain semver rules, writes them to each `package.json` (`--plan` does not touch `pnpm-lock.yaml`; on the bump path lerna may rewrite it and it goes into the version commit), makes one version commit listing every `name@version` plus one annotated tag per package (as Vitor Bastos), and publishes with `lerna publish from-package`, which publishes dependencies first (`@vbss-ui/lib` leads). Plans require every internal `@vbss-ui/*` range to stay `*`, as today. Every guarantee below applies to plans too. The plan file is rewritten for each release.
+The plan must list exactly the packages `lerna changed` reports (none missing, none unchanged, none unknown, never the private `apps/docs`) and only the three bump values; otherwise the script exits 2 before doing anything. The script prints `name: current -> next` for every package, computes the versions by plain semver rules, writes them to each `package.json` (`--plan` does not touch `pnpm-lock.yaml`; on the bump path lerna may rewrite it and it goes into the version commit), makes one version commit listing every `name@version` plus one annotated tag per package (as Vitor Bastos), and publishes with `pnpm publish` one package at a time, dependencies first (`@vbss-ui/lib` leads). Plans require every internal `@vbss-ui/*` range to stay `workspace:*`, which `pnpm pack` and `pnpm publish` rewrite to the exact version. Every guarantee below applies to plans too. The plan file is rewritten for each release.
 
 A real release only starts with the explicit `--yes-publish` argument; without it the script refuses before doing anything. Dry mode is also detected when the package manager swallows the flag (it sets `npm_config_dry_run`), so a mistyped form stays a dry run and never becomes a real release. The script prints the packages and versions it is about to publish.
 
@@ -165,11 +165,11 @@ There is no `.npmrc` with `ignore-scripts=true` anymore, so a bare `npm publish`
 1. Refuses a dirty working tree and a repository without release tags. Lerna only reads annotated tags, so tag each already published version once with `git tag -a "<name>@<version>" -m "<name>@<version>"`; the script refuses, naming the package, when a publishable package has no such tag or only a lightweight one.
 2. `pnpm run verify` (lint, typecheck:tests, per-unit 90/80/90/90 coverage, audit-gate and, as the last step, build). Any failure stops the release before versioning. Because the build is the last step, the dist fingerprint is taken right after the build.
 3. `lerna version <bump> --no-push` for the changed packages (independent versions) or, with `--plan`, the per-package versions committed and tagged by the script, then confirms the version commit only touched `package.json`, `pnpm-lock.yaml` and `CHANGELOG.md`.
-4. Confirms every changed package `dist/` is byte-identical to what verify built, then `lerna publish from-package`.
+4. Confirms every changed package `dist/` is byte-identical to what verify built, then packs every package with `pnpm pack` and refuses if a packed `dependencies` or `optionalDependencies` entry is not an exact version (a leftover `workspace:*`, `*`, `^` or `~`; `peerDependencies` are ranges by design), then `pnpm publish` for each package.
 
 If the script refuses after the version step (for example `dist/` changed), it undoes only what it created: it deletes the tags it made and runs `git reset --keep` back to the pre-release commit, then reports. Once `lerna publish` has started nothing is undone, so check the registry before anything else. Do not edit files while a release runs: the tree is proven clean before versioning and the cleanup assumes nothing else changes it.
 
-`--dry-run` runs the same gates, versions without committing or tagging, runs `npm publish --dry-run` for each changed package (with the `prepublishOnly` guard active) and restores the repository. Every publishable package has `prepublishOnly` set to `scripts/release-gate.mjs`, which refuses unless `VBSS_RELEASE=1`, set only by the release script. `apps/docs` is `private` and is never published. Pushing the version commit and tags is a separate manual step.
+`--dry-run` runs the same gates, versions without committing or tagging, runs the same pack check and `pnpm publish --dry-run` for each changed package (with the `prepublishOnly` guard active) and restores the repository. Every publishable package has `prepublishOnly` set to `scripts/release-gate.mjs`, which refuses unless `VBSS_RELEASE=1`, set only by the release script. `apps/docs` is `private` and is never published. Pushing the version commit and tags is a separate manual step.
 
 ## **Support**
 

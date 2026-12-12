@@ -1,8 +1,10 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync } from 'node:zlib'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const BUMPS = ['patch', 'minor', 'major']
@@ -26,7 +28,9 @@ const dryRun = args.includes('--dry-run') || process.env.npm_config_dry_run === 
 const confirmedPublish = args.includes('--yes-publish')
 const VERSION_FILES = new Set(['package.json', 'pnpm-lock.yaml', 'CHANGELOG.md'])
 const RELEASE_IDENTITY = ['-c', 'user.name=Vitor Bastos', '-c', 'user.email=vbss-services@outlook.com']
-const INTERNAL_RANGE = '*'
+const INTERNAL_RANGE = 'workspace:*'
+const EXACT_VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/
+const PUBLISHED_DEPENDENCY_FIELDS = ['dependencies', 'optionalDependencies']
 const DEPENDENCY_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies']
 
 const refuseUsage = (message) => {
@@ -123,9 +127,9 @@ const refuse = (reason) => {
   process.exit(1)
 }
 
-const run = (command, { capture = false } = {}) => {
+const run = (command, { capture = false, cwd = repoRoot } = {}) => {
   const result = spawnSync(command, {
-    cwd: repoRoot,
+    cwd,
     stdio: capture ? ['inherit', 'pipe', 'inherit'] : 'inherit',
     encoding: 'utf8',
     shell: true,
@@ -199,18 +203,49 @@ const nextVersion = (version, level) => {
   return `${major}.${minor}.${patch + 1}`
 }
 
-const requireWildcardInternalRanges = (releases, allPackages) => {
+const requireWorkspaceInternalRanges = (releases, allPackages) => {
   const released = new Set(releases.map((release) => release.name))
   for (const pkg of allPackages) {
     const manifest = readManifest(pkg)
     for (const field of DEPENDENCY_FIELDS) {
       for (const [name, range] of Object.entries(manifest[field] ?? {})) {
         if (released.has(name) && range !== INTERNAL_RANGE) {
-          refuse(`${pkg.name} depends on ${name}@${range} in ${field}; per-package plans only support the "${INTERNAL_RANGE}" range lerna leaves untouched`)
+          refuse(`${pkg.name} depends on ${name}@${range} in ${field}; per-package plans only support the "${INTERNAL_RANGE}" range, which pnpm rewrites to the exact version when packing`)
         }
       }
     }
   }
+}
+
+const readTarEntry = (tarball, entryName) => {
+  const data = gunzipSync(readFileSync(tarball))
+  for (let offset = 0; offset + 512 <= data.length; ) {
+    const name = data.toString('utf8', offset, offset + 100).replace(/\0.*$/s, '')
+    if (name === '') break
+    const size = parseInt(data.toString('utf8', offset + 124, offset + 136).replace(/\0.*$/s, '').trim() || '0', 8)
+    if (name === entryName) return data.toString('utf8', offset + 512, offset + 512 + size)
+    offset += 512 + Math.ceil(size / 512) * 512
+  }
+  return null
+}
+
+const requirePackedManifestsExact = (packages) => {
+  const packDir = mkdtempSync(join(tmpdir(), 'vbss-ui-pack-'))
+  const removePackDir = () => rmSync(packDir, { recursive: true, force: true })
+  process.once('exit', removePackDir)
+  for (const pkg of packages) {
+    const { name, version } = readManifest(pkg)
+    run(`pnpm pack --pack-destination "${packDir}"`, { cwd: pkg.location })
+    const tarball = join(packDir, `${name.replace(/^@/, '').replace('/', '-')}-${version}.tgz`)
+    const packed = JSON.parse(readTarEntry(tarball, 'package/package.json') ?? refuse(`${tarball} has no package/package.json`))
+    const dependencies = PUBLISHED_DEPENDENCY_FIELDS.flatMap((field) => Object.entries(packed[field] ?? {}).map(([dependency, range]) => ({ field, dependency, range })))
+    const inexact = dependencies.filter(({ range }) => !EXACT_VERSION.test(range))
+    if (inexact.length > 0) {
+      refuse(`packed ${name}@${version} would publish non-exact dependencies: ${inexact.map(({ field, dependency, range }) => `${field}.${dependency}=${range}`).join(', ')}`)
+    }
+    console.log(`packed ${name}@${version}: ${dependencies.map(({ dependency, range }) => `${dependency}@${range}`).join(', ') || 'no dependencies'}`)
+  }
+  removePackDir()
 }
 
 const readJsonFile = (file) => {
@@ -284,7 +319,7 @@ const locations = ordered.map((pkg) => pkg.location)
 
 const releases = plan ? ordered.map((pkg) => ({ name: pkg.name, location: pkg.location, from: pkg.version, to: nextVersion(pkg.version, plan[pkg.name]), level: plan[pkg.name] })) : []
 if (plan) {
-  requireWildcardInternalRanges(releases, allPackages)
+  requireWorkspaceInternalRanges(releases, allPackages)
   console.log('release plan (per package):')
   for (const release of releases) console.log(`  ${release.name}: ${release.from} -> ${release.to} (${release.level})`)
 } else {
@@ -322,20 +357,19 @@ const nextVersions = ordered.map((pkg) => {
 })
 console.log(`${dryRun ? 'would publish' : 'publishing'}: ${nextVersions.join(', ')}`)
 
+requirePackedManifestsExact(ordered)
+
 if (dryRun) {
   for (const pkg of ordered) {
     console.log(`dry run: ${pkg.name}`)
-    const result = spawnSync('npm publish --dry-run --ignore-scripts=false', {
-      cwd: pkg.location,
-      stdio: 'inherit',
-      shell: true,
-      env: childEnv,
-    })
-    if (result.status !== 0) refuse(`dry-run publish of ${pkg.name} failed with exit ${result.status ?? 'null'}`)
+    run('pnpm publish --dry-run --no-git-checks', { cwd: pkg.location })
   }
   restoreVersionFiles()
   console.log(`dry run finished: ${ordered.length} package(s) would be published, nothing was published and the repository was restored`)
 } else {
   publishStarted = true
-  run('npx --no-install lerna publish from-package --yes')
+  for (const pkg of ordered) {
+    console.log(`publish: ${pkg.name}`)
+    run('pnpm publish --no-git-checks', { cwd: pkg.location })
+  }
 }
