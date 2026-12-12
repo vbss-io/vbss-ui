@@ -49,7 +49,7 @@
   },
   "dependencies": {
     "@radix-ui/react-tooltip": "1.0.7",
-    "@vbss-ui/lib": "*",
-    "class-variance-authority": "^0.7.0"
+    "@vbss-ui/lib": "workspace:*",
+    "class-variance-authority": "0.7.1"
   }
 }

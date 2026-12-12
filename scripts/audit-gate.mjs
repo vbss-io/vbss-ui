@@ -34,7 +34,7 @@ const readAllowlist = (today) => {
 
 const readAdvisories = () => {
   if (!existsSync(join(repoRoot, 'pnpm-lock.yaml'))) throw new Error(`pnpm-lock.yaml not found in ${repoRoot}`)
-  const audit = spawnSync('corepack', ['pnpm', 'audit', '--prod', '--json'], {
+  const audit = spawnSync('corepack', ['pnpm', 'audit', '--json'], {
     cwd: repoRoot,
     encoding: 'utf8',
     shell: process.platform === 'win32',

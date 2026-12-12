@@ -50,8 +50,8 @@
     "react-dom": "^18.0.0"
   },
   "dependencies": {
-    "@radix-ui/react-switch": "^1.1.3",
-    "@vbss-ui/lib": "*",
-    "class-variance-authority": "^0.7.0"
+    "@radix-ui/react-switch": "1.2.4",
+    "@vbss-ui/lib": "workspace:*",
+    "class-variance-authority": "0.7.1"
   }
 }

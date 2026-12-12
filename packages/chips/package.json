@@ -49,8 +49,8 @@
     "react": "^18.0.0"
   },
   "dependencies": {
-    "@vbss-ui/chip": "*",
-    "@vbss-ui/lib": "*",
-    "class-variance-authority": "^0.7.0"
+    "@vbss-ui/chip": "workspace:*",
+    "@vbss-ui/lib": "workspace:*",
+    "class-variance-authority": "0.7.1"
   }
 }

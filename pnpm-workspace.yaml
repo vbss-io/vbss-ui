@@ -1,7 +1,6 @@
 packages:
   - packages/*
   - apps/*
-linkWorkspacePackages: true
 minimumReleaseAge: 20160
 trustPolicy: no-downgrade
 blockExoticSubdeps: true

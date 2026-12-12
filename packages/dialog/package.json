@@ -51,7 +51,7 @@
   },
   "dependencies": {
     "@radix-ui/react-dialog": "1.1.1",
-    "@vbss-ui/lib": "*",
-    "class-variance-authority": "^0.7.0"
+    "@vbss-ui/lib": "workspace:*",
+    "class-variance-authority": "0.7.1"
   }
 }

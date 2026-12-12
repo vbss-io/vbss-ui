@@ -28,7 +28,7 @@ jobs:
           cache: pnpm
       - name: Install (frozen)
         run: pnpm install --frozen-lockfile
-      - name: Audit production dependencies
+      - name: Audit all dependencies
         run: pnpm run audit-gate
       - name: Lint (docs)
         run: pnpm exec eslint apps/docs --ext ts,tsx --report-unused-disable-directives --max-warnings 0

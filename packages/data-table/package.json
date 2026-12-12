@@ -51,8 +51,8 @@
     "react": "^18.0.0"
   },
   "dependencies": {
-    "@vbss-ui/lib": "*",
-    "@vbss-ui/table": "*",
-    "class-variance-authority": "^0.7.0"
+    "@vbss-ui/lib": "workspace:*",
+    "@vbss-ui/table": "workspace:*",
+    "class-variance-authority": "0.7.1"
   }
 }

@@ -51,13 +51,13 @@
     "react-dom": "^18.0.0"
   },
   "dependencies": {
-    "@vbss-ui/lib": "*",
-    "@vbss-ui/button": "*",
-    "@vbss-ui/calendar": "*",
-    "@vbss-ui/input": "*",
-    "@vbss-ui/popover": "*",
-    "class-variance-authority": "^0.7.0",
-    "date-fns": "^4.1.0"
+    "@vbss-ui/lib": "workspace:*",
+    "@vbss-ui/button": "workspace:*",
+    "@vbss-ui/calendar": "workspace:*",
+    "@vbss-ui/input": "workspace:*",
+    "@vbss-ui/popover": "workspace:*",
+    "class-variance-authority": "0.7.1",
+    "date-fns": "4.1.0"
   },
   "devDependencies": {
     "@radix-ui/react-popover": "1.1.1"
