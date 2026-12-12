@@ -8,7 +8,7 @@ import { gunzipSync } from 'node:zlib'
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const BUMPS = ['patch', 'minor', 'major']
-const FLAGS = ['--dry-run', '--yes-publish']
+const FLAGS = ['--dry-run', '--yes-publish', '--resume-publish']
 const rawArgs = process.argv.slice(2)
 const args = []
 let planFile
@@ -26,6 +26,7 @@ for (let index = 0; index < rawArgs.length; index += 1) {
 const bump = args.find((arg) => BUMPS.includes(arg))
 const dryRun = args.includes('--dry-run') || process.env.npm_config_dry_run === 'true'
 const confirmedPublish = args.includes('--yes-publish')
+const resumePublish = args.includes('--resume-publish')
 const VERSION_FILES = new Set(['package.json', 'pnpm-lock.yaml', 'CHANGELOG.md'])
 const RELEASE_IDENTITY = ['-c', 'user.name=Vitor Bastos', '-c', 'user.email=vbss-services@outlook.com']
 const INTERNAL_RANGE = 'workspace:*'
@@ -38,14 +39,16 @@ const refuseUsage = (message) => {
   process.exit(2)
 }
 
-const USAGE = 'usage: release.mjs <patch|minor|major | --plan <file.json>> [--dry-run | --yes-publish] (flags and bump in any order)'
+const RESUME_COMMAND = 'pnpm run release --resume-publish --yes-publish'
+const USAGE = 'usage: release.mjs <patch|minor|major | --plan <file.json> | --resume-publish> [--dry-run | --yes-publish] (flags and bump in any order)'
 const unknownArgs = args.filter((arg) => !FLAGS.includes(arg) && !BUMPS.includes(arg))
 const bumpCount = args.filter((arg) => BUMPS.includes(arg)).length
 const usesPlan = planFile !== undefined
-if (unknownArgs.length > 0 || bumpCount > 1 || usesPlan === (bumpCount === 1) || planFile === '') refuseUsage(USAGE)
+const modeCount = Number(bumpCount === 1) + Number(usesPlan) + Number(resumePublish)
+if (unknownArgs.length > 0 || bumpCount > 1 || modeCount !== 1 || planFile === '') refuseUsage(USAGE)
 if (!dryRun && !confirmedPublish) {
   refuseUsage(
-    'release not started: a real release needs the explicit --yes-publish argument (pnpm run release <patch|minor|major | --plan release-plan.json> --yes-publish); to rehearse use pnpm run release:dry <patch|minor|major | --plan release-plan.json>'
+    'release not started: a real release needs the explicit --yes-publish argument (pnpm run release <patch|minor|major | --plan release-plan.json | --resume-publish> --yes-publish); to rehearse use pnpm run release:dry <patch|minor|major | --plan release-plan.json | --resume-publish>'
   )
 }
 
@@ -94,12 +97,12 @@ const restoreVersionFiles = () => {
 }
 
 const undoVersionStep = () => {
+  if (publishStarted) return ` (publish had already started: the version commit and tags were kept; check the registry, then resume with: ${RESUME_COMMAND})`
   if (!versionStepStarted) return ''
   if (dryRun) {
     restoreVersionFiles()
     return ''
   }
-  if (publishStarted) return ' (publish had already started: the version commit and tags were kept, check the registry before anything else)'
   const notes = []
   for (const tag of listTags().filter((name) => !tagsBefore.includes(name))) {
     try {
@@ -286,6 +289,42 @@ const requireCleanTree = (when) => {
   if (git('status', '--porcelain') !== '') refuse(`the working tree is dirty ${when}; commit or stash first`)
 }
 
+const publishedStub = dryRun && process.env.VBSS_RELEASE_PUBLISHED_STUB !== undefined ? new Set(JSON.parse(process.env.VBSS_RELEASE_PUBLISHED_STUB)) : null
+
+const isPublished = (name, version) => {
+  if (publishedStub) return publishedStub.has(`${name}@${version}`)
+  const result = spawnSync(`npm view "${name}@${version}" version --json`, { cwd: repoRoot, encoding: 'utf8', shell: true, env: childEnv })
+  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+  if (result.status === 0) return output.includes(`"${version}"`)
+  if (/E404|404 Not Found/.test(output)) return false
+  return refuse(`the registry lookup for ${name}@${version} failed (exit ${result.status ?? 'null'}), so it is unknown whether it is published: ${output.trim().slice(0, 300)}`)
+}
+
+const withoutPublished = (packages) =>
+  packages.filter((pkg) => {
+    const { name, version } = readManifest(pkg)
+    const published = isPublished(name, version)
+    if (published) console.log(`skip: ${name}@${version} is already on the registry`)
+    return !published
+  })
+
+const publishPackages = (packages) => {
+  const pending = withoutPublished(packages)
+  if (pending.length === 0) {
+    console.log('nothing to publish: every version is already on the registry')
+    return
+  }
+  console.log(`${dryRun ? 'would publish' : 'publishing'}: ${pending.map((pkg) => `${readManifest(pkg).name}@${readManifest(pkg).version}`).join(', ')}`)
+  for (const pkg of pending) if (!existsSync(join(pkg.location, 'dist'))) refuse(`${pkg.name} has no dist/; run pnpm run build on this commit, then resume`)
+  requirePackedManifestsExact(pending)
+  if (!dryRun) publishStarted = true
+  for (const pkg of pending) {
+    console.log(`${dryRun ? 'dry run' : 'publish'}: ${pkg.name}`)
+    run(dryRun ? 'pnpm publish --dry-run --no-git-checks' : 'pnpm publish --no-git-checks', { cwd: pkg.location })
+  }
+  console.log(dryRun ? `dry run finished: ${pending.length} package(s) would be published, nothing was published` : `published ${pending.length} package(s)`)
+}
+
 const requireAnnotatedReleaseTags = (packages) => {
   for (const pkg of packages) {
     const tag = `${pkg.name}@${pkg.version}`
@@ -299,7 +338,7 @@ const requireAnnotatedReleaseTags = (packages) => {
 
 console.log(dryRun ? 'mode: dry run (nothing will be published, the repository is restored)' : 'mode: REAL release (--yes-publish given)')
 
-requireCleanTree('before verify')
+requireCleanTree(resumePublish ? 'before resuming' : 'before verify')
 try {
   git('describe', '--tags', '--abbrev=0')
 } catch {
@@ -310,6 +349,14 @@ startHead = git('rev-parse', 'HEAD')
 const allPackages = JSON.parse(run('npx --no-install lerna ls --all --json', { capture: true }))
 const publishable = allPackages.filter((pkg) => !pkg.private)
 requireAnnotatedReleaseTags(publishable)
+
+if (resumePublish) {
+  const taggedAtHead = new Set(git('tag', '--points-at', 'HEAD').split('\n').filter(Boolean))
+  const releasedHere = publishable.filter((pkg) => taggedAtHead.has(`${pkg.name}@${pkg.version}`))
+  if (releasedHere.length === 0) refuse('HEAD is not a release commit: it carries no release tag of a publishable package at its current version; check out the version commit and retry')
+  publishPackages(topologicalOrder(releasedHere))
+  process.exit(0)
+}
 
 const changed = JSON.parse(run('npx --no-install lerna changed --json', { capture: true })).filter((pkg) => !pkg.private)
 if (changed.length === 0) refuse('no publishable package changed since the last release tag')
@@ -351,25 +398,8 @@ if (!dryRun) {
 
 if (distHash(locations) !== verifiedDist) refuse('dist/ changed after verify; run the release again')
 
-const nextVersions = ordered.map((pkg) => {
-  const manifest = readManifest(pkg)
-  return `${manifest.name}@${manifest.version}`
-})
-console.log(`${dryRun ? 'would publish' : 'publishing'}: ${nextVersions.join(', ')}`)
-
-requirePackedManifestsExact(ordered)
-
+publishPackages(ordered)
 if (dryRun) {
-  for (const pkg of ordered) {
-    console.log(`dry run: ${pkg.name}`)
-    run('pnpm publish --dry-run --no-git-checks', { cwd: pkg.location })
-  }
   restoreVersionFiles()
-  console.log(`dry run finished: ${ordered.length} package(s) would be published, nothing was published and the repository was restored`)
-} else {
-  publishStarted = true
-  for (const pkg of ordered) {
-    console.log(`publish: ${pkg.name}`)
-    run('pnpm publish --no-git-checks', { cwd: pkg.location })
-  }
+  console.log('the repository was restored')
 }
