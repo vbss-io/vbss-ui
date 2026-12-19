@@ -1,6 +1,6 @@
 {
   "name": "@vbss-ui/docs",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@types/react-syntax-highlighter": "15.5.13",
-    "vite": "6.4.6",
-    "@vitejs/plugin-react": "4.4.1"
+    "@vitejs/plugin-react": "4.4.1",
+    "vite": "6.4.6"
   }
 }

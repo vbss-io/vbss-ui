@@ -28,7 +28,7 @@
     "type": "git",
     "url": "git+https://github.com/vbss-io/vbss-ui.git#main"
   },
-  "version": "1.1.0",
+  "version": "1.1.1",
   "type": "module",
   "files": [
     "dist"
@@ -51,10 +51,10 @@
     "react-dom": "^18.0.0"
   },
   "dependencies": {
-    "@vbss-ui/lib": "workspace:*",
     "@vbss-ui/button": "workspace:*",
     "@vbss-ui/calendar": "workspace:*",
     "@vbss-ui/input": "workspace:*",
+    "@vbss-ui/lib": "workspace:*",
     "@vbss-ui/popover": "workspace:*",
     "class-variance-authority": "0.7.1",
     "date-fns": "4.1.0"
