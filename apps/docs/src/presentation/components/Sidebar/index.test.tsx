@@ -54,7 +54,7 @@ describe("Sidebar", () => {
       .map((link) => link.textContent)
     const plain = names.filter((name) => !name!.startsWith("Beta"))
     expect(plain).toEqual([...plain].sort((a, b) => a!.localeCompare(b!)))
-    expect(names.at(-1)).toBe("BetaDev")
+    expect(names[names.length - 1]).toBe("BetaDev")
   })
 
   it("marks the dev component and the freshly released one", () => {

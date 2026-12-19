@@ -852,7 +852,7 @@ describe("DatePicker", () => {
       const onChange = vi.fn()
       render(<DatePicker value={null} onChange={onChange} format="PPP" locale={ptBR} />)
       fireEvent.change(input(), { target: { value: "15 de janeiro de 2024" } })
-      expect(dayOf(onChange.mock.calls.at(-1)?.[0])).toEqual([2024, 0, 15])
+      expect(dayOf(onChange.mock.calls[onChange.mock.calls.length - 1]?.[0])).toEqual([2024, 0, 15])
     })
   })
 
