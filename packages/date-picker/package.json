@@ -57,7 +57,7 @@
     "@vbss-ui/lib": "workspace:*",
     "@vbss-ui/popover": "workspace:*",
     "class-variance-authority": "0.7.1",
-    "date-fns": "4.1.0"
+    "date-fns": "4.4.0"
   },
   "devDependencies": {
     "@radix-ui/react-popover": "1.1.1"
