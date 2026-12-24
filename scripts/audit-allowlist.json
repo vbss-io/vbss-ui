@@ -1,1 +1,8 @@
-[]
+[
+  {
+    "ghsa": "GHSA-fc4x-77cm-c82f",
+    "module": "promzard",
+    "reason": "no fixed version (4.0.0 is the latest and every version is affected; lerna 10.1.3 and init-package-json 9.0.1 still depend on it). Dev only, via lerna > init-package-json. lerna reaches it only through `lerna create`, and this repo runs only `lerna run` (package.json:22, .github/workflows/web-checks.yml:38), `lerna ls` (scripts/release.mjs:349), `lerna changed` (scripts/release.mjs:361) and `lerna version` (scripts/release.mjs:388, 390). The flaw needs attacker-controlled context property names, and init-package-json/lib/init-package-json.js:65-72 passes fixed names",
+    "until": "2027-01-22"
+  }
+]
